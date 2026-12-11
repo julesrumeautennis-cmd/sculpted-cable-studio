@@ -2,8 +2,8 @@
 *{box-sizing:border-box}body{margin:0;background:#f7f6f2;color:#24241f;font:15px "Helvetica Neue",Arial,sans-serif}main{max-width:1220px;margin:auto;padding:42px 5vw}header,.bar,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{align-items:end;border-bottom:1px solid #bbb7ac;padding-bottom:20px}h1,h2{font-family:Georgia,serif;font-weight:400;margin:0}h1{font-size:clamp(42px,6vw,76px);letter-spacing:-.055em}h2{font-size:29px;letter-spacing:-.04em}p{color:#605d53}header p{margin:0}.bar{margin:24px 0 12px}.refs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #c8c4b8;background:#fffdf7;border-radius:6px;padding:8px 13px}button:hover,select:hover{border-color:#605643}.refs button{padding:0;overflow:hidden;text-align:left;background:#fafafa}.refs img{display:block;width:100%;height:clamp(78px,9vw,118px);object-fit:contain}.refs span{display:block;padding:7px 12px;font-size:13px}.stage{height:clamp(350px,52vh,610px);position:relative;background:#f9f9f9;border:1px solid #dedbd3;border-radius:9px;overflow:hidden}.stage img,#host,#orbit{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#orbit{touch-action:none;cursor:grab}#orbit:active{cursor:grabbing}.hint{position:absolute;bottom:8px;left:14px;padding:4px 8px;background:#ffffffdf;border-radius:4px;color:#514d43;font-size:12px;pointer-events:none}#host{pointer-events:none}.tools{justify-content:start;gap:6px}.compare{position:relative;background:#fafafa;max-width:920px;margin:auto;overflow:hidden;border-radius:7px}.compare img{width:100%;display:block}.compare #after{position:absolute;inset:0;height:100%}.compare b{position:absolute;top:12px;background:#fffffff2;padding:5px 10px;border-radius:3px;font-size:12px;font-weight:500}.line{position:absolute;top:0;bottom:0;width:2px;background:white;box-shadow:0 0 4px #555;pointer-events:none}input{width:100%;accent-color:#756043}dialog{max-width:90vw;border:0;border-radius:8px;background:#f9f9f9}dialog img{display:block;max-width:82vw;max-height:76vh}dialog button{float:right}footer{margin-top:32px;font-size:12px;color:#615e55}button:focus-visible,select:focus-visible,#orbit:focus-visible{outline:3px solid #716140}@media(max-width:620px){main{padding:20px 14px}.refs{grid-template-columns:1fr 1fr}.tools{font-size:13px}.stage{height:370px}}
 </style><main><header><h1>Sculpted Cable</h1><p>David Yurman &nbsp; / &nbsp; 18K yellow gold & diamonds &nbsp; / &nbsp; 7.5 mm</p></header>
 <div class="bar"><h2>Reference photographs</h2></div><div class="refs" id="refs"></div>
-<div class="bar"><h2>Explore in 3D</h2><div class="tools"><label>Focus <select id="focus"><option value="all">Whole ring</option><option value="sillon">Pavé & grooves</option><option value="profil">Stone setting</option><option value="fentes">Inner slots</option><option value="poincon">Hallmark</option></select></label><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button></div></div>
-<div class="stage"><div id="host"></div><div id="orbit" tabindex="0" aria-label="Rotate with arrow keys or drag. Zoom with plus and minus."></div><div class="hint" id="hint">Loading 3D…</div></div>
+<div class="bar"><h2>Explore in 3D</h2><div class="tools"><label>Focus <select id="focus"><option value="all">Whole ring</option><option value="sillon">Pavé & grooves</option><option value="profil">Stone setting</option><option value="fentes">Inner slots</option><option value="poincon">Hallmark</option></select></label><button id="left" aria-label="Turn left">←</button><button id="right" aria-label="Turn right">→</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button></div></div>
+<div class="stage"><div id="host"></div><div id="orbit" tabindex="0" aria-label="Left and right arrows turn. Up and down arrows zoom. Drag horizontally to turn."></div><div class="hint" id="hint">Loading 3D…</div></div>
 <div class="bar"><h2>Compare details</h2><select id="detail" aria-label="Detail to compare"><option value="sillon">Pavé & grooves</option><option value="profil">Stone setting</option><option value="fentes">Inner slots</option><option value="poincon">Hallmark</option></select></div>
 <div class="compare"><img id="before" alt="Reference photograph"><img id="after" alt="Aligned render"><i class="line" id="line"></i><b style="left:10px">Photograph</b><b style="right:10px">3D render</b></div><input type="range" id="split" value="50" aria-label="Comparison divider"><footer>Reference photography © David Yurman. Independent digital reconstruction.</footer></main>
 <dialog id="zoom"><button id="close">Close</button><img id="large" alt=""></dialog>
@@ -135,33 +135,44 @@ for(const [key,title] of Object.entries({alt1:'Three-quarter',alt2:'Pavé',alt3:
 el('close').onclick=()=>el('zoom').close();
 function compare(){const k=el('detail').value;el('before').src=assets[k+'photo'];el('after').src=assets[k+'v4'];const v=el('split').value+'%';el('after').style.clipPath='inset(0 0 0 '+v+')';el('line').style.left=v}
 el('detail').onchange=compare;el('split').oninput=compare;compare();
-let app,viewer,cam,target,up,front,right,dist,size,frame=0,z=1,yaw=0,pitch=0,zoomNow=1,yawNow=0,pitchNow=0;
+let app,viewer,cam,target,up,front,dist,size,frame=0,z=1,yaw=0,zoomNow=1,yawNow=0;
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+let previousFrame=0;
 function draw(){frame=0;if(!cam)return;
- yawNow+=(yaw-yawNow)*.24;pitchNow+=(pitch-pitchNow)*.24;zoomNow+=(z-zoomNow)*.24;
- const d=front.clone().multiplyScalar(Math.cos(yawNow)*Math.cos(pitchNow)).addScaledVector(right,Math.sin(yawNow)*Math.cos(pitchNow)).addScaledVector(up,Math.sin(pitchNow));
+ const dt=previousFrame ? Math.min(64,performance.now()-previousFrame) : 16;
+ previousFrame=performance.now();const blend=1-Math.exp(-dt/75);
+ yawNow+=(yaw-yawNow)*blend;zoomNow+=(z-zoomNow)*blend;
+ const d=front.clone().applyAxisAngle(up,yawNow);
  const opts=cam.getCameraOptions();opts.fov=2*Math.atan(size*zoomNow*Math.max(1,el('host').clientHeight/el('host').clientWidth)/dist)*180/Math.PI;cam.setCameraOptions(opts);
  cam.up?.copy(up);cam.target.copy(target);cam.targetUpdated();cam.position.copy(target).addScaledVector(d,dist);cam.positionUpdated();app.setDirty();
- if(Math.abs(yaw-yawNow)+Math.abs(pitch-pitchNow)+Math.abs(z-zoomNow)>.0002)schedule()
+ if(Math.abs(yaw-yawNow)+Math.abs(z-zoomNow)>.0002)schedule()
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
 function preset(){if(!cam)return;const k=el('focus').value,box=app.scene.getModelBounds(),vec=()=>cam.target.clone(),extent=box.getSize(vec()).length(),v=a=>vec().set(a[0],a[2],-a[1]);
- const ref=cams[k==='profil'?'alt4':k==='sillon'?'alt2':'alt1'];front=v(ref.dir).negate().normalize();right=v(ref.up).cross(front).normalize();up=front.clone().cross(right).normalize();target=box.getCenter(vec());size=extent*.31;dist=extent*2.6;
+ const ref=cams[k==='profil'?'alt4':k==='sillon'?'alt2':'alt1'];front=v(ref.dir).negate().normalize();up=vec().set(0,1,0);target=box.getCenter(vec());size=extent*.31;dist=extent*2.6;
  if(k!=='all'){const mesh={};app.scene.traverse(o=>{const m=(o.name||'').match(/^Diamant[ _-]*([A-G]\d\d)$/);if(m)mesh[m[1]]=o});const anchor=mesh.A01.getWorldPosition(vec()),scale=anchor.distanceTo(mesh.G16.getWorldPosition(vec()))/v(stones.A01).distanceTo(v(stones.G16));const local=k==='profil'?stones.A11:k==='sillon'?[2.65,-9.8,0]:[5.235149276846813, 5.515035459610428, 0.2128679579759165];target=v(local).sub(v(stones.A01)).multiplyScalar(scale).add(anchor);size=scale*({profil:3.1,sillon:2.8,fentes:3.4,poincon:2.2}[k]);}
- yaw=pitch=yawNow=pitchNow=0;z=zoomNow=1;schedule()}
-el('focus').onchange=()=>{preset();if(el('focus').value!=='all'){el('detail').value=el('focus').value;compare()}};
+ yaw=yawNow=previousFrame=0;z=zoomNow=1;schedule()}
+el('focus').onchange=()=>{preset();el('orbit').focus({preventScroll:true});if(el('focus').value!=='all'){el('detail').value=el('focus').value;compare()}};
 el('reset').onclick=()=>{el('focus').value='all';preset()};function zoomBy(f){z=clamp(z*f,.18,2.3);schedule()}
 el('plus').onclick=()=>zoomBy(.8);el('minus').onclick=()=>zoomBy(1.25);
 const surf=el('orbit'),pointers=new Map();function gap(){const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-surf.onpointerdown=e=>{surf.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
-surf.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;const old=pointers.size===2?gap():0;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(old>0)zoomBy(old/Math.max(1,gap()));else{yaw-=(e.clientX-last.x)*.008;pitch=clamp(pitch+(e.clientY-last.y)*.006,-1.42,1.42);schedule()}};
+surf.onpointerdown=e=>{if(e.button!==0)return;surf.focus({preventScroll:true});surf.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+surf.onpointermove=e=>{const last=pointers.get(e.pointerId);if(!last)return;const old=pointers.size===2?gap():0;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(old>0)zoomBy(old/Math.max(1,gap()));else{turn((e.clientX-last.x)*Math.PI/Math.max(320,surf.clientWidth*.78))}};
 surf.onlostpointercapture=surf.onpointercancel=surf.onpointerup=e=>pointers.delete(e.pointerId);
 surf.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(clamp(e.deltaY,-160,160)*.002))},{passive:false});surf.ondblclick=()=>el('reset').click();
-surf.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(e.key))return;e.preventDefault();if(e.key==='Home')el('reset').click();else if('+=-'.includes(e.key))zoomBy(e.key==='-'?1.2:.83);else{yaw+=({ArrowLeft:-.18,ArrowRight:.18}[e.key]||0);pitch=clamp(pitch+({ArrowUp:.15,ArrowDown:-.15}[e.key]||0),-1.42,1.42);schedule()}};
+function turn(angle){yaw-=angle;schedule()}
+el('left').onclick=()=>turn(-Math.PI/12);
+el('right').onclick=()=>turn(Math.PI/12);
+document.addEventListener('keydown',e=>{
+ if(!cam||e.ctrlKey||e.metaKey||e.altKey||el('zoom').open||e.target.closest('select,input,textarea,[contenteditable="true"]'))return;
+ const r=surf.getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight)return;
+ const actions={ArrowLeft:()=>turn(-.12),ArrowRight:()=>turn(.12),ArrowUp:()=>zoomBy(.91),ArrowDown:()=>zoomBy(1/.91),'+':()=>zoomBy(.85),'=':()=>zoomBy(.85),'-':()=>zoomBy(1/.85),Home:()=>el('reset').click()};
+ if(actions[e.key]){e.preventDefault();actions[e.key]()}
+});
 async function file(k){const data=Uint8Array.from(atob(media[k]),c=>c.charCodeAt(0));const buf=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();return URL.createObjectURL(new Blob([buf]))+'#'+k}
 function script(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.onload=ok;s.onerror=no;s.src=src;document.head.append(s)})}
 function failed(){if(cam)return;el('host').hidden=true;el('hint').textContent='3D requires internet and WebGL. Reference photos and comparisons are available offline.'}
 (async()=>{try{await script('https://releases.ijewel3d.com/libs/webgi-v0/bundle-0.22.0.js');await script('https://releases.ijewel3d.com/libs/mini-viewer/0.6.27/bundle.nowebgi.iife.js');
- window.addEventListener('ijewel-scene-ready',async()=>{try{app=viewer.viewerApp;const imp=app.getManager().importer;await app.setEnvironmentMap(await imp.importSinglePath(await file('studio.hdr')));app.getPluginByType('Diamond').envMap=await imp.importSinglePath(await file('stone.hdr'));app.scene.setBackgroundColor?.(0xf9f9f9);const g=app.getPluginByType('Ground');if(g)g.visible=false;cam=app.scene.activeCamera;preset();el('host').hidden=false;el('hint').textContent='Drag to rotate · Scroll or pinch to zoom';new ResizeObserver(schedule).observe(surf)}catch(e){console.error(e);cam=null;failed()}},{once:true});
+ window.addEventListener('ijewel-scene-ready',async()=>{try{app=viewer.viewerApp;const imp=app.getManager().importer;await app.setEnvironmentMap(await imp.importSinglePath(await file('studio.hdr')));app.getPluginByType('Diamond').envMap=await imp.importSinglePath(await file('stone.hdr'));app.scene.setBackgroundColor?.(0xf9f9f9);const g=app.getPluginByType('Ground');if(g)g.visible=false;cam=app.scene.activeCamera;if(cam.controls)cam.controls.enabled=false;preset();el('host').hidden=false;el('hint').textContent='← → Turn · ↑ ↓ Zoom · Drag sideways to turn';new ResizeObserver(schedule).observe(surf)}catch(e){console.error(e);cam=null;failed()}},{once:true});
  viewer=new ijewelViewer.Viewer(el('host'),{modelUrl:await file('ring.glb')},{assetFiles:[],assetLib:{presets:{},materials:{}},showCard:false,showConfigurator:false,showUiButtons:false,transparentBg:true,disableInteractionPrompt:true})}catch(e){failed()}})();setTimeout(failed,90000);
 </script></html>
